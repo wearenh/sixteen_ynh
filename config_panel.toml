@@ -48,3 +48,14 @@ services = ["__APP__"]
         type = "text"
         default = ""
         help.en = "Extra CSS applied to the wall and the rest of the site."
+
+    [main.access]
+    name.en = "Access"
+    name.fr = "Accès"
+
+        [main.access.admin_secret]
+        ask.en = "Admin secret"
+        ask.fr = "Secret d'administration"
+        type = "string"
+        default = ""
+        help.en = "Fallback password for editing stations, channels, and /tv walls. YunoHost admins can also edit while signed in to the portal, because /api/admin is limited to the admins group. Anyone with this secret can edit. Leave it blank to use portal sign-in only."

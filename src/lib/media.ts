@@ -2,6 +2,11 @@ export type EmbedOptions = {
   muted?: boolean;
   loop?: boolean;
   autoplay?: boolean;
+  /** `false` hides the provider control bar so a side cell cannot be unmuted. */
+  controls?: boolean;
+  /** YouTube IFrame API, used by the center unmute button. */
+  jsapi?: boolean;
+  origin?: string;
 };
 
 export type ParsedMedia =
@@ -19,6 +24,14 @@ const YT_HOST = /^(?:www\.|m\.|music\.)?(?:youtube\.com|youtube-nocookie\.com|yo
 
 function flag(on: boolean | undefined, fallback = true) {
   return on === false ? "0" : fallback ? "1" : "0";
+}
+
+function applyChrome(q: URLSearchParams, opts: EmbedOptions, provider: "youtube" | "vimeo") {
+  if (opts.controls === false) q.set("controls", "0");
+  if (provider === "youtube" && opts.jsapi) {
+    q.set("enablejsapi", "1");
+    if (opts.origin) q.set("origin", opts.origin);
+  }
 }
 
 function asUrl(value: string): URL | null {
@@ -132,6 +145,7 @@ export function youtubeEmbed(id: string, list: string | undefined, opts: EmbedOp
     q.set("playlist", list || id);
   }
   if (list) q.set("list", list);
+  applyChrome(q, opts, "youtube");
   return `https://www.youtube-nocookie.com/embed/${id}?${q.toString()}`;
 }
 
@@ -145,6 +159,7 @@ export function youtubePlaylistEmbed(id: string, opts: EmbedOptions) {
     playsinline: "1",
   });
   if (opts.loop !== false) q.set("loop", "1");
+  applyChrome(q, opts, "youtube");
   return `https://www.youtube-nocookie.com/embed/videoseries?${q.toString()}`;
 }
 
@@ -153,11 +168,19 @@ export function vimeoEmbed(id: string, opts: EmbedOptions) {
     autoplay: flag(opts.autoplay),
     muted: flag(opts.muted),
     loop: flag(opts.loop),
-    background: "1",
     title: "0",
     byline: "0",
     portrait: "0",
   });
+  // Background mode forces mute and hides controls. The center cell needs a
+  // real player so its unmute button can work.
+  if (opts.controls === false) {
+    q.set("background", "1");
+    q.set("controls", "0");
+  } else {
+    q.set("background", "0");
+    applyChrome(q, opts, "vimeo");
+  }
   return `https://player.vimeo.com/video/${id}?${q.toString()}`;
 }
 

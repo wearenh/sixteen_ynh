@@ -1,10 +1,23 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EditDialog } from "@/components/wall/EditDialog";
+import { useAdminSession } from "@/components/wall/admin-session";
 import { EditBanner, HelpDialog, Toolbar } from "@/components/wall/chrome";
+import { RetroRoom } from "@/components/wall/RetroRoom";
 import { WallStack } from "@/components/wall/WallStack";
 import { WallTable } from "@/components/wall/WallTable";
-import { WALL_HEIGHT, WALL_WIDTH, type ActiveCellId } from "@/lib/wall-config";
+import { WALL_HEIGHT, WALL_WIDTH, type ActiveCellId, type CellConfig } from "@/lib/wall-config";
+import type { ThemeId } from "@/lib/network/themes";
+import { padCell } from "@/lib/utils";
 import { useWallStore } from "@/lib/wall-store";
+
+export type SixteenProps = {
+  hash?: string;
+  theme?: ThemeId;
+  sign?: { title: string; subtitle: string; display?: string; stationHref?: string };
+  configKey?: string;
+  initialCells?: Record<ActiveCellId, CellConfig>;
+  channel?: { station: string; slug: string; title: string; theme: ThemeId };
+};
 
 const STACK_BREAKPOINT = 900;
 
@@ -20,7 +33,7 @@ function fitStage(w: number, h: number) {
   return { width: Math.max(0, width), height: Math.max(0, height) };
 }
 
-export function Sixteen({ hash }: { hash?: string }) {
+export function Sixteen({ hash, theme = "default", sign, configKey, initialCells, channel }: SixteenProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: WALL_WIDTH, height: WALL_HEIGHT });
@@ -28,7 +41,7 @@ export function Sixteen({ hash }: { hash?: string }) {
   const [fullscreen, setFullscreen] = useState(false);
   const [portal, setPortal] = useState<HTMLElement | null>(null);
 
-  const cells = useWallStore((s) => s.cells);
+  const storeCells = useWallStore((s) => s.cells);
   const editMode = useWallStore((s) => s.editMode);
   const setEditMode = useWallStore((s) => s.setEditMode);
   const openEditor = useWallStore((s) => s.openEditor);
@@ -36,14 +49,26 @@ export function Sixteen({ hash }: { hash?: string }) {
   const hydrate = useWallStore((s) => s.hydrate);
   const setHelpOpen = useWallStore((s) => s.setHelpOpen);
   const remoteHash = useWallStore((s) => s.remoteHash);
-  const editToken = useWallStore((s) => s.editToken);
-  const canEdit = !remoteHash || Boolean(editToken);
+  const storedConfigKey = useWallStore((s) => s.configKey);
+  const cells = configKey && initialCells && storedConfigKey !== configKey ? initialCells : storeCells;
+  const attachConfig = useWallStore((s) => s.attachConfig);
+  const { admin, secret, unlock } = useAdminSession();
+  const canEdit = admin;
   const liveEdit = editMode && canEdit;
+  const retro = theme === "retro-1980s";
+
+  useLayoutEffect(() => {
+    if (configKey && initialCells) attachConfig(configKey, initialCells);
+  }, [attachConfig, configKey, initialCells]);
 
   useEffect(() => {
+    if (configKey) {
+      setPortal(wrapRef.current);
+      return;
+    }
     hydrate();
     setPortal(wrapRef.current);
-  }, [hydrate]);
+  }, [hydrate, configKey]);
 
   useEffect(() => {
     const onChange = () => {
@@ -89,6 +114,7 @@ export function Sixteen({ hash }: { hash?: string }) {
       if (typing) return;
 
       if (event.key === "e" || event.key === "E") {
+        if (!canEdit) return;
         event.preventDefault();
         setEditMode(!useWallStore.getState().editMode);
       } else if (event.key === "f" || event.key === "F") {
@@ -104,7 +130,7 @@ export function Sixteen({ hash }: { hash?: string }) {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [closeEditor, setEditMode, setHelpOpen]);
+  }, [canEdit, closeEditor, setEditMode, setHelpOpen]);
 
   function toggleFullscreen() {
     const node = wrapRef.current;
@@ -123,29 +149,59 @@ export function Sixteen({ hash }: { hash?: string }) {
     openEditor(id);
   }
 
-  const ready = !hash || remoteHash === hash;
+  const ready = (!hash || remoteHash === hash) && (!configKey || Boolean(initialCells));
+
+  const toolbar = (
+    <Toolbar
+      onFullscreen={toggleFullscreen}
+      hidden={fullscreen || !ready}
+      admin={admin}
+      secret={secret}
+      onUnlock={unlock}
+      variant={retro ? "float" : "bar"}
+      channel={channel}
+    />
+  );
+
+  const wall = !ready ? null : stacked && !retro ? (
+    <div className="h-full overflow-y-auto overflow-x-hidden">
+      <WallStack cells={cells} editMode={liveEdit} onEdit={onEdit} />
+    </div>
+  ) : (
+    <div className="flex h-full w-full items-center justify-center overflow-hidden">
+      <div className={retro ? "h-full w-full" : "bg-bg"} style={retro ? undefined : { width: box.width, height: box.height }}>
+        <WallTable cells={cells} editMode={liveEdit} onEdit={onEdit} theme={theme} />
+      </div>
+    </div>
+  );
 
   return (
     <div
       ref={wrapRef}
-      className="sixteen-root flex h-full w-full min-h-0 flex-col overflow-hidden bg-bg text-fg"
+      className="sixteen-root relative flex h-full w-full min-h-0 flex-col overflow-hidden bg-bg text-fg"
     >
-      <Toolbar onFullscreen={toggleFullscreen} hidden={fullscreen || !ready} />
-
-      <div ref={viewRef} className="relative min-h-0 flex-1">
-        {!ready ? null : stacked ? (
-          <div className="h-full overflow-y-auto overflow-x-hidden">
-            <WallStack cells={cells} editMode={liveEdit} onEdit={onEdit} />
+      {retro ? (
+        <RetroRoom
+          title={sign?.title ?? "Sixteen"}
+          subtitle={sign?.subtitle ?? ""}
+          display={sign?.display ?? `CH ${padCell(6)}`}
+          stationHref={sign?.stationHref}
+          controls={toolbar}
+        >
+          <div ref={viewRef} className="relative h-full w-full">
+            {wall}
+            <EditBanner />
           </div>
-        ) : (
-          <div className="flex h-full w-full items-center justify-center overflow-hidden">
-            <div className="bg-bg" style={{ width: box.width, height: box.height }}>
-              <WallTable cells={cells} editMode={liveEdit} onEdit={onEdit} />
-            </div>
+        </RetroRoom>
+      ) : (
+        <>
+          {toolbar}
+          <div ref={viewRef} className="relative min-h-0 flex-1">
+            {wall}
+            <EditBanner />
           </div>
-        )}
-        <EditBanner />
-      </div>
+        </>
+      )}
 
       <EditDialog container={portal} />
       <HelpDialog container={portal} />

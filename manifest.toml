@@ -4,10 +4,10 @@ packaging_format = 2
 
 id = "sixteen"
 name = "Sixteen"
-description.en = "16-cell video wall with a public link for each saved layout"
-description.fr = "Mur vidéo de 16 cases, avec un lien public pour chaque mur enregistré"
+description.en = "A 1920×1080 video-wall network of stations and channels"
+description.fr = "Réseau de stations et de chaînes en mur vidéo 1920×1080"
 
-version = "1.0~ynh3"
+version = "1.1~ynh1"
 
 maintainers = []
 
@@ -21,7 +21,7 @@ helpers_version = "2.1"
 architectures = "all"
 multi_instance = false
 ldap = "not_relevant"
-sso = "not_relevant"
+sso = true
 disk = "800M"
 ram.build = "1500M"
 ram.runtime = "250M"
@@ -47,5 +47,13 @@ ram.runtime = "250M"
 
     [resources.permissions]
     main.url = "/"
+    # Public visitors watch. Writes under /api/admin are the admins group only.
+    # auth_header passes Ynh-User after SSOwat has already rejected everyone else.
+    admin.url = "/api/admin"
+    admin.additional_urls = ["/admin"]
+    admin.allowed = "admins"
+    admin.show_tile = false
+    admin.auth_header = true
+    admin.protected = true
 
     [resources.ports]

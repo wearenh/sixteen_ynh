@@ -1,18 +1,11 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import {
-  ACTIVE_CELL_IDS,
-  type ActiveCellId,
-  type CellConfig,
-  type CellType,
-  cloneDefaults,
-  isActiveCellId,
-} from "@/lib/wall-config";
-
-const CELL_TYPES = new Set<CellType>(["video", "iframe", "image", "html", "clock", "board", "prices"]);
+import { ACTIVE_CELL_IDS, type ActiveCellId, type CellConfig } from "./wall-config.ts";
+import { assertAdmin, type AdminCheckInput } from "./network/admin.ts";
+import { normalizeCells } from "./wall-normalize.ts";
 
 export type Branding = {
   title: string;
@@ -88,35 +81,7 @@ function tokenHash(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
-function tokensMatch(given: string, expectedHex: string) {
-  const actual = Buffer.from(tokenHash(given), "hex");
-  const expected = Buffer.from(expectedHex, "hex");
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
-
-export function normalizeCells(input: unknown): Record<ActiveCellId, CellConfig> {
-  if (!input || typeof input !== "object" || Array.isArray(input)) {
-    throw new Error("A wall needs its 16 cells.");
-  }
-  const cells = cloneDefaults();
-  for (const [key, value] of Object.entries(input as Record<string, CellConfig>)) {
-    const id = Number(key);
-    if (!isActiveCellId(id) || !value || typeof value !== "object") continue;
-    const type = CELL_TYPES.has(value.type) ? value.type : cells[id].type;
-    cells[id] = {
-      ...cells[id],
-      ...value,
-      id,
-      type,
-      label: String(value.label ?? cells[id].label).slice(0, 24),
-      src: value.src ? String(value.src).slice(0, 4000) : value.src,
-      html: value.html ? String(value.html).slice(0, 100_000) : value.html,
-      symbols: value.symbols ? String(value.symbols).slice(0, 240) : value.symbols,
-    };
-  }
-  if (JSON.stringify(cells).length > 500_000) throw new Error("That wall is too large to save.");
-  return cells;
-}
+export { normalizeCells };
 
 export function readBranding(): Branding {
   const path = join(dataDir, "branding.json");
@@ -234,7 +199,11 @@ export function getWall(hash: string): PublicWall | null {
   return { hash, cells: normalizeCells(JSON.parse(row.cells)), updatedAt: row.updated_at };
 }
 
-export function saveWall(input: { cells: unknown; hash?: string; editToken?: string }) {
+export function saveWall(
+  input: { cells: unknown; hash?: string; editToken?: string },
+  auth: AdminCheckInput,
+) {
+  assertAdmin(auth);
   const cells = normalizeCells(input.cells);
   const now = Date.now();
   const encoded = JSON.stringify(cells);
@@ -245,11 +214,8 @@ export function saveWall(input: { cells: unknown; hash?: string; editToken?: str
       | { token_hash: string }
       | undefined;
     if (!row) throw new Error("Unknown wall.");
-    if (!input.editToken || !tokensMatch(input.editToken, row.token_hash)) {
-      throw new Error("Only the creator of this wall can change it.");
-    }
     db.prepare("UPDATE walls SET cells = ?, updated_at = ? WHERE hash = ?").run(encoded, now, input.hash);
-    return { hash: input.hash, editToken: input.editToken, created: false };
+    return { hash: input.hash, editToken: input.editToken ?? "", created: false };
   }
 
   let hash = slug(10);

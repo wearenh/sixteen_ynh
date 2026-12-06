@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "Sixteen",
+  "defaultStation": "1980",
+  "stations": ["1980"],
+  "aliases": {
+    "1980s": "1980"
+  }
+}

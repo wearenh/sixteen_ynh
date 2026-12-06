@@ -16,7 +16,9 @@ type WallState = {
   remoteHash: string | null;
   editToken: string | null;
   publicUrl: string | null;
+  configKey: string | null;
   hydrate: () => void;
+  attachConfig: (key: string, cells: Record<ActiveCellId, CellConfig>) => void;
   setEditMode: (value: boolean) => void;
   openEditor: (id: ActiveCellId) => void;
   closeEditor: () => void;
@@ -91,6 +93,7 @@ export const useWallStore = create<WallState>((set, get) => ({
   remoteHash: null,
   editToken: null,
   publicUrl: null,
+  configKey: null,
   hydrate: () => {
     if (get().remoteHash) {
       set({ hydrated: true });
@@ -112,7 +115,19 @@ export const useWallStore = create<WallState>((set, get) => ({
     } catch {
       /* keep defaults */
     }
-    set({ cells, hydrated: true, helpOpen });
+    set({ cells, hydrated: true, helpOpen, configKey: null });
+  },
+  attachConfig: (key, cells) => {
+    set({
+      cells,
+      configKey: key,
+      remoteHash: null,
+      editToken: null,
+      publicUrl: null,
+      hydrated: true,
+      editingId: null,
+      editMode: false,
+    });
   },
   setEditMode: (value) => set({ editMode: value, editingId: value ? get().editingId : null }),
   openEditor: (id) => set({ editMode: true, editingId: id }),
@@ -132,11 +147,11 @@ export const useWallStore = create<WallState>((set, get) => ({
       ...get().cells,
       [id]: { ...get().cells[id], ...patch, id },
     };
-    if (!get().remoteHash) persist(cells);
+    if (!get().remoteHash && !get().configKey) persist(cells);
     set({ cells });
   },
   replaceCells: (cells) => {
-    if (!get().remoteHash) persist(cells);
+    if (!get().remoteHash && !get().configKey) persist(cells);
     set({ cells, editingId: null });
   },
   attachRemote: (hash, cells, editToken, url) => {
@@ -145,6 +160,7 @@ export const useWallStore = create<WallState>((set, get) => ({
       remoteHash: hash,
       editToken,
       publicUrl: url,
+      configKey: null,
       hydrated: true,
       editingId: null,
       editMode: false,
@@ -152,7 +168,7 @@ export const useWallStore = create<WallState>((set, get) => ({
   },
   reset: () => {
     const cells = cloneDefaults();
-    if (!get().remoteHash) persist(cells);
+    if (!get().remoteHash && !get().configKey) persist(cells);
     set({ cells, editingId: null });
   },
 }));

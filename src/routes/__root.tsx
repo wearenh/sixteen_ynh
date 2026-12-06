@@ -18,7 +18,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title },
       { name: "description", content: description },
-      { name: "theme-color", content: "#09090b" },
+      { name: "theme-color", content: loaderData?.retro ? "#4a2c18" : "#09090b" },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
@@ -30,20 +30,25 @@ export const Route = createRootRoute({
       meta.push({ property: "og:image", content: loaderData.featureImageUrl });
       meta.push({ name: "twitter:image", content: loaderData.featureImageUrl });
     }
-    return {
-      meta,
-      links: [
-        { rel: "icon", type: "image/svg+xml", href: loaderData?.faviconUrl || "/favicon.svg" },
-        { rel: "stylesheet", href: appCss },
-        { rel: "manifest", href: "/__grok/manifest.webmanifest" },
-        { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
+    const links: Array<{ rel: string; href: string; type?: string; crossOrigin?: "anonymous" }> = [
+      { rel: "icon", type: "image/svg+xml", href: loaderData?.faviconUrl || "/favicon.svg" },
+      { rel: "stylesheet", href: appCss },
+      { rel: "manifest", href: "/__grok/manifest.webmanifest" },
+      { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
+    ];
+    if (!loaderData?.retro) {
+      links.push(
         { rel: "preconnect", href: "https://fonts.googleapis.com" },
         { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
         {
           rel: "stylesheet",
           href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@400;500;600&display=swap",
         },
-      ],
+      );
+    }
+    return {
+      meta,
+      links,
     };
   },
   component: RootLayout,
@@ -57,7 +62,7 @@ function RootLayout() {
         <HeadContent />
         {brand.customCss ? <style>{brand.customCss}</style> : null}
       </head>
-      <body className="bg-bg text-fg">
+      <body className={brand.retro ? "theme-retro-root text-fg" : "bg-bg text-fg"}>
         <div className="flex h-dvh flex-col">
           {brand.customHtml ? (
             <div className="site-intro shrink-0" dangerouslySetInnerHTML={{ __html: brand.customHtml }} />
