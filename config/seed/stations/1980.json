@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "slug": "1980",
+  "title": "Sixteen Flashback",
+  "subtitle": "1982 – 1988 · Saturday Morning",
+  "description": "A Saturday-morning station for 1982–1988. One tile per channel. The center tile opens Retro Flashback.",
+  "theme": "retro-1980s",
+  "channels": ["retro-flashback"]
+}

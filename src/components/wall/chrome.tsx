@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { useLoaderData, useNavigate } from "@tanstack/react-router";
-import { Download, Fullscreen, HelpCircle, Link2, Palette, Pencil, RotateCcw, Upload } from "lucide-react";
+import { Download, Fullscreen, HelpCircle, KeyRound, Link2, Palette, Pencil, RotateCcw, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,16 +9,30 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { adminPost, UnlockDialog } from "@/components/wall/admin-session";
 import { parseWallFile, useWallStore } from "@/lib/wall-store";
 import { renderWallHtml } from "@/lib/wall-html";
-import { publishWall } from "@/lib/wall-api";
+import type { ThemeId } from "@/lib/network/themes";
 
 type ToolbarProps = {
   onFullscreen: () => void;
   hidden?: boolean;
+  admin: boolean;
+  secret: string;
+  onUnlock: (secret: string) => Promise<boolean>;
+  variant?: "bar" | "float";
+  channel?: { station: string; slug: string; title: string; theme: ThemeId };
 };
 
-export function Toolbar({ onFullscreen, hidden }: ToolbarProps) {
+export function Toolbar({
+  onFullscreen,
+  hidden,
+  admin,
+  secret,
+  onUnlock,
+  variant = "bar",
+  channel,
+}: ToolbarProps) {
   const editMode = useWallStore((s) => s.editMode);
   const setEditMode = useWallStore((s) => s.setEditMode);
   const setHelpOpen = useWallStore((s) => s.setHelpOpen);
@@ -33,7 +47,8 @@ export function Toolbar({ onFullscreen, hidden }: ToolbarProps) {
   const navigate = useNavigate();
   const brand = useLoaderData({ from: "__root__" });
   const [saving, setSaving] = useState(false);
-  const canEdit = !remoteHash || Boolean(editToken);
+  const [unlockOpen, setUnlockOpen] = useState(false);
+  const canEdit = admin;
 
   function exportWall() {
     const blob = new Blob([renderWallHtml(cells)], { type: "text/html" });
@@ -58,22 +73,30 @@ export function Toolbar({ onFullscreen, hidden }: ToolbarProps) {
   }
 
   async function saveLink() {
-    if (!canEdit) {
-      window.alert("Only the creator of this wall can change it.");
-      return;
-    }
+    if (!canEdit) return;
     setSaving(true);
     try {
-      const saved = await publishWall({
-        data: { cells, hash: remoteHash ?? undefined, editToken: editToken ?? undefined },
-      });
-      localStorage.setItem(`sixteen-edit:${saved.hash}`, saved.editToken);
-      attachRemote(saved.hash, cells, saved.editToken, saved.url);
-      if (saved.created) {
-        window.alert(`Saved.\n\n${saved.url}\n\nEdit key, keep this. Anyone with it can change the wall:\n${saved.editToken}`);
+      if (channel) {
+        await adminPost("/api/admin/channels", secret, {
+          station: channel.station,
+          slug: channel.slug,
+          title: channel.title,
+          theme: channel.theme,
+          cells,
+        });
+        window.alert("Saved to the channel file.");
+        return;
       }
-      if (window.location.pathname !== saved.path) {
-        void navigate({ to: "/tv/$hash", params: { hash: saved.hash } });
+      const saved = (await adminPost("/api/admin/walls", secret, {
+        cells,
+        hash: remoteHash ?? undefined,
+      })) as { hash?: string; path?: string; url?: string; created?: boolean };
+      if (saved.hash && saved.url && saved.path) {
+        attachRemote(saved.hash, cells, editToken, saved.url);
+        if (saved.created) window.alert(`Saved.\n\n${saved.url}`);
+        if (window.location.pathname !== saved.path) {
+          void navigate({ to: "/tv/$hash", params: { hash: saved.hash } });
+        }
       }
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "Could not save this wall.");
@@ -87,28 +110,33 @@ export function Toolbar({ onFullscreen, hidden }: ToolbarProps) {
       className={
         hidden
           ? "hidden"
-          : "z-30 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-bg px-3 py-2"
+          : variant === "float"
+            ? "retro-controls"
+            : "z-30 flex shrink-0 items-center justify-between gap-3 border-b border-border bg-bg px-3 py-2"
       }
     >
-      <div className="flex items-baseline gap-3">
-        <p className="text-sm font-medium tracking-widest text-fg uppercase">Sixteen</p>
-        <p className="hidden max-w-xs truncate font-mono text-xs tracking-wide text-subtle sm:block">
-          {publicUrl ? publicUrl.replace(/^https?:\/\/[^/]+/, "") : "1920 × 1080"}
-        </p>
-      </div>
+      {variant === "float" ? null : (
+        <div className="flex items-baseline gap-3">
+          <p className="text-sm font-medium tracking-widest text-fg uppercase">Sixteen</p>
+          <p className="hidden max-w-xs truncate font-mono text-xs tracking-wide text-subtle sm:block">
+            {channel ? `/${channel.station}/${channel.slug}` : publicUrl ? publicUrl.replace(/^https?:\/\/[^/]+/, "") : "1920 × 1080"}
+          </p>
+        </div>
+      )}
       <div className="flex items-center gap-1">
-        <Button
-          type="button"
-          size="icon-sm"
-          variant={editMode ? "default" : "ghost"}
-          onClick={() => canEdit && setEditMode(!editMode)}
-          aria-pressed={editMode}
-          aria-label={editMode ? "Exit edit mode" : "Enter edit mode"}
-          title={canEdit ? "Edit frames (E)" : "Only the creator can edit this wall"}
-          disabled={!canEdit}
-        >
-          <Pencil />
-        </Button>
+        {canEdit ? (
+          <Button
+            type="button"
+            size="icon-sm"
+            variant={editMode ? "default" : "ghost"}
+            onClick={() => setEditMode(!editMode)}
+            aria-pressed={editMode}
+            aria-label={editMode ? "Exit edit mode" : "Enter edit mode"}
+            title="Edit frames (E)"
+          >
+            <Pencil />
+          </Button>
+        ) : null}
         {canEdit ? (
           <Button
             type="button"
@@ -116,13 +144,24 @@ export function Toolbar({ onFullscreen, hidden }: ToolbarProps) {
             variant="ghost"
             onClick={() => void saveLink()}
             disabled={saving}
-            aria-label="Save a public link"
-            title="Save a public link"
+            aria-label={channel ? "Save channel" : "Save a public link"}
+            title={channel ? "Save channel" : "Save a public link"}
           >
             <Link2 />
           </Button>
-        ) : null}
-        {brand.yunohost ? null : (
+        ) : (
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            onClick={() => setUnlockOpen(true)}
+            aria-label="Admin unlock"
+            title="Admin unlock"
+          >
+            <KeyRound />
+          </Button>
+        )}
+        {brand.yunohost || !canEdit ? null : (
           <Button
             type="button"
             size="icon-sm"
@@ -144,26 +183,30 @@ export function Toolbar({ onFullscreen, hidden }: ToolbarProps) {
         >
           <Fullscreen />
         </Button>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          onClick={exportWall}
-          aria-label="Download HTML"
-          title="Download HTML"
-        >
-          <Download />
-        </Button>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          onClick={() => fileRef.current?.click()}
-          aria-label="Import wall"
-          title="Import wall"
-        >
-          <Upload />
-        </Button>
+        {canEdit ? (
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            onClick={exportWall}
+            aria-label="Download HTML"
+            title="Download HTML"
+          >
+            <Download />
+          </Button>
+        ) : null}
+        {canEdit ? (
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            onClick={() => fileRef.current?.click()}
+            aria-label="Import wall"
+            title="Import wall"
+          >
+            <Upload />
+          </Button>
+        ) : null}
         <input
           ref={fileRef}
           type="file"
@@ -175,18 +218,20 @@ export function Toolbar({ onFullscreen, hidden }: ToolbarProps) {
             if (file) importWall(file);
           }}
         />
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          onClick={() => {
-            if (window.confirm("Reset every frame to the default wall?")) reset();
-          }}
-          aria-label="Reset wall"
-          title="Reset wall"
-        >
-          <RotateCcw />
-        </Button>
+        {canEdit && !channel ? (
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            onClick={() => {
+              if (window.confirm("Reset every frame to the default wall?")) reset();
+            }}
+            aria-label="Reset wall"
+            title="Reset wall"
+          >
+            <RotateCcw />
+          </Button>
+        ) : null}
         <Button
           type="button"
           size="icon-sm"
@@ -198,6 +243,7 @@ export function Toolbar({ onFullscreen, hidden }: ToolbarProps) {
           <HelpCircle />
         </Button>
       </div>
+      <UnlockDialog open={unlockOpen} onOpenChange={setUnlockOpen} onUnlock={onUnlock} />
     </header>
   );
 }
@@ -219,17 +265,19 @@ export function HelpDialog({ container }: { container?: HTMLElement | null }) {
         </DialogHeader>
         <ul className="flex flex-col gap-3 text-sm leading-normal text-muted">
           <li>
-            <span className="font-medium text-fg">E</span> — toggle edit mode, then click any
-            frame to change its source, label, or HTML.
+            <span className="font-medium text-fg">E</span> — admins toggle edit mode, then click a
+            frame to change its source, label, or HTML. Visitors watch only.
           </li>
           <li>
             <span className="font-medium text-fg">F</span> — fullscreen. The wall fills the
             screen and the bar hides. Press F again or Escape to leave.
           </li>
           <li>
-            <span className="font-medium text-fg">Save link</span> — stores this wall and opens{" "}
-            <span className="font-mono text-fg">/tv/…</span>. Keep the edit key. Without
-            it, the page is view only.
+            <span className="font-medium text-fg">Stations</span> live at{" "}
+            <span className="font-mono text-fg">/1980</span>. A channel is{" "}
+            <span className="font-mono text-fg">/1980/retro-flashback</span>. Saving writes the
+            server file. The center cell is the only one with an unmute button. Every player
+            starts muted.
           </li>
           <li>
             Video cells take an MP4, a YouTube video or playlist, Vimeo, or a PeerTube video or

@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "name": "sixteen",
+  "slug": "retro-flashback",
+  "title": "Retro Flashback",
+  "description": "Saturday morning, 1982–1988. TV theme songs play in the center.",
+  "theme": "retro-1980s",
+  "featured": 6,
+  "poster": "",
+  "preview": "poster",
+  "cells": {
+    "1": {
+      "id": 1,
+      "type": "video",
+      "label": "SATURDAY MORNING",
+      "src": "https://www.youtube.com/playlist?list=PLTo-qUcZjj5RnaN3vPkSjHSuknhcEWN9I",
+      "muted": true,
+      "loop": true,
+      "autoplay": true
+    },
+    "2": {
+      "id": 2,
+      "type": "video",
+      "label": "TOY BOX",
+      "src": "https://www.youtube.com/playlist?list=PLwHZEK5GMece9b_OyeQmKFC2D4CTelkxt",
+      "muted": true,
+      "loop": true,
+      "autoplay": true
+    },
+    "3": {
+      "id": 3,
+      "type": "video",
+      "label": "CEREAL BOWL",
+      "src": "https://www.youtube.com/playlist?list=PLCFB7B7D320E3D844",
+      "muted": true,
+      "loop": true,
+      "autoplay": true
+    },
+    "4": {
+      "id": 4,
+      "type": "video",
+      "label": "MCDONALD'S",
+      "src": "https://www.youtube.com/playlist?list=PLzc5zTw6JZAz6wD5hgqZfZtBvoWfBiMoF",
+      "muted": true,
+      "loop": true,
+      "autoplay": true
+    },
+    "5": {
+      "id": 5,
+      "type": "html",
+      "label": "CLOCK",
+      "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>\n*{box-sizing:border-box}html,body{margin:0;height:100%}\nbody{padding:48px 26px 22px;display:flex;flex-direction:column;justify-content:space-between;color:#f3e6c8;font-family:\"Trebuchet MS\",Verdana,sans-serif;background:radial-gradient(circle at 30% 20%,#4a2b17 0,#2a170d 72%)}\n.kicker{margin:0;font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:#e2b23a}\nh1{margin:6px 0 0;font-family:Righteous,\"Arial Rounded MT Bold\",\"Trebuchet MS\",sans-serif;font-weight:400;font-size:44px;line-height:1.05}\nh1 em{font-style:normal;color:#e8892b}\n.clock{margin:22px 0 0;padding:14px 10px 10px;text-align:center;background:#140b06;border:6px solid #8a5a33;border-radius:14px;box-shadow:inset 0 0 18px #000}\n.time{font-family:VT323,\"Courier New\",monospace;font-size:104px;line-height:.9;color:#ff9a2e;text-shadow:0 0 14px rgba(255,140,30,.55);letter-spacing:.04em}\n.time small{font-size:36px;margin-left:8px}\n.day{margin:6px 0 0;font-family:VT323,\"Courier New\",monospace;font-size:30px;color:#e2b23a;text-transform:uppercase;letter-spacing:.12em}\n.note{margin:0 0 14px;font-size:15px;line-height:1.4;color:#d7c6a2}\n.stripes{display:flex;flex-direction:column;gap:6px}.stripes i{display:block;height:10px;border-radius:5px}\n.s1{background:#e8892b}.s2{background:#e2b23a}.s3{background:#8a9a3b}.s4{background:#2fa7a0}\n</style></head><body>\n<div><p class=\"kicker\">Sixteen Flashback</p><h1>Saturday <em>Morning</em></h1>\n<div class=\"clock\"><div class=\"time\" id=\"t\">--:--</div><div class=\"day\" id=\"d\">&nbsp;</div></div></div>\n<div><p class=\"note\">Pour the cereal, grab the remote. The big screen is playing TV theme songs.</p>\n<div class=\"stripes\"><i class=\"s1\"></i><i class=\"s2\"></i><i class=\"s3\"></i><i class=\"s4\"></i></div></div>\n<script>function tick(){var n=new Date(),h=n.getHours(),m=n.getMinutes(),ap=h>=12?'PM':'AM';h=h%12||12;\ndocument.getElementById('t').innerHTML=h+':'+(m<10?'0':'')+m+'<small>'+ap+'</small>';\ndocument.getElementById('d').textContent=n.toLocaleDateString(undefined,{weekday:'long'});}\ntick();setInterval(tick,1000);</script></body></html>"
+    },
+    "6": {
+      "id": 6,
+      "type": "video",
+      "label": "TV THEME SONGS",
+      "src": "https://www.youtube.com/playlist?list=PLlCHtWGk_ktWhKHRPPk5ywlNgzCw6ttZk",
+      "muted": true,
+      "loop": true,
+      "autoplay": true
+    },
+    "8": {
+      "id": 8,
+      "type": "html",
+      "label": "CHANNEL GUIDE",
+      "html": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>\n*{box-sizing:border-box}html,body{margin:0;height:100%}\nbody{padding:42px 26px 12px;color:#f3e6c8;font-family:\"Trebuchet MS\",Verdana,sans-serif;background:radial-gradient(circle at 70% 15%,#4a2b17 0,#2a170d 72%)}\n.kicker{margin:0;font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:#2fa7a0}\nh1{margin:4px 0 10px;font-family:Righteous,\"Arial Rounded MT Bold\",\"Trebuchet MS\",sans-serif;font-weight:400;font-size:34px;line-height:1.05}\nul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}\nli{display:flex;align-items:center;gap:14px;padding:3px 12px;border-radius:8px;background:rgba(20,11,6,.65);border-left:6px solid #8a5a33;font-size:18px;letter-spacing:.02em}\nli span{font-family:VT323,\"Courier New\",monospace;font-size:28px;color:#ff9a2e;min-width:2ch;text-shadow:0 0 8px rgba(255,140,30,.5)}\nli.on{border-left-color:#e2b23a;background:rgba(232,137,43,.22)}\nli b{margin-left:auto;font-size:12px;letter-spacing:.18em;color:#140b06;background:#e2b23a;border-radius:4px;padding:3px 7px}\n.foot{margin:16px 0 0;font-size:13px;color:#b9a67f}\n</style></head><body>\n<p class=\"kicker\">On the dial</p><h1>Channel Guide</h1>\n<ul>\n<li><span>01</span>Saturday Morning</li>\n<li><span>02</span>Toy Box</li>\n<li><span>03</span>Cereal Bowl</li>\n<li><span>04</span>McDonald&#39;s</li>\n<li class=\"on\"><span>06</span>TV Theme Songs<b>NOW</b></li>\n<li><span>13</span>Commodore 64</li>\n<li><span>14</span>Apple II Ads</li>\n<li><span>15</span>TV Commercials</li>\n<li><span>16</span>Nintendo NES</li>\n</ul>\n</body></html>"
+    },
+    "13": {
+      "id": 13,
+      "type": "video",
+      "label": "COMMODORE 64",
+      "src": "https://www.youtube.com/playlist?list=PL6lL-RPKdoCQWgfgevwe1dVEtbJ1jrCN8",
+      "muted": true,
+      "loop": true,
+      "autoplay": true
+    },
+    "14": {
+      "id": 14,
+      "type": "video",
+      "label": "APPLE II ADS",
+      "src": "https://www.youtube.com/playlist?list=PLLV3OpqZAEa-GN703ydg-oGKGI4CWCMRV",
+      "muted": true,
+      "loop": true,
+      "autoplay": true
+    },
+    "15": {
+      "id": 15,
+      "type": "video",
+      "label": "TV COMMERCIALS",
+      "src": "https://www.youtube.com/playlist?list=PL0eh1TZep_cKSoFIqAomMJDdnlPHREfwu",
+      "muted": true,
+      "loop": true,
+      "autoplay": true
+    },
+    "16": {
+      "id": 16,
+      "type": "video",
+      "label": "NINTENDO NES",
+      "src": "https://www.youtube.com/playlist?list=PLYXhLVO8XAJDZOaCW5LZV3wel8Gdc0Djm",
+      "muted": true,
+      "loop": true,
+      "autoplay": true
+    }
+  }
+}

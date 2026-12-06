@@ -12,6 +12,12 @@ set__custom_css() { persist_style; }
 set__feature_image() { write_branding; }
 set__favicon() { write_branding; }
 
+set__admin_secret() {
+    ynh_app_setting_set --key=admin_secret --value="${admin_secret:-}"
+    ynh_config_add_systemd
+    ynh_systemctl --service="$app" --action=restart
+}
+
 # "show" must print every question. Without this, the webadmin treats
 # custom_html as uninitialized even when it is already in settings.yml.
 ynh_app_config_run "$1"

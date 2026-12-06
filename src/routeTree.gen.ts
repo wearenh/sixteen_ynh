@@ -11,8 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as StationIndexRouteImport } from './routes/$station/index'
+import { Route as StationChannelRouteImport } from './routes/$station/$channel'
 import { Route as ApiOembedRouteImport } from './routes/api/oembed'
 import { Route as TvHashRouteImport } from './routes/tv/$hash'
+import { Route as ApiAdminChannelsRouteImport } from './routes/api/admin/channels'
+import { Route as ApiAdminSessionRouteImport } from './routes/api/admin/session'
+import { Route as ApiAdminStationsRouteImport } from './routes/api/admin/stations'
+import { Route as ApiAdminWallsRouteImport } from './routes/api/admin/walls'
 import { Route as ApiBrandKindRouteImport } from './routes/api/brand/$kind'
 
 const IndexRoute = IndexRouteImport.update({
@@ -25,6 +31,16 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StationIndexRoute = StationIndexRouteImport.update({
+  id: '/$station/',
+  path: '/$station/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StationChannelRoute = StationChannelRouteImport.update({
+  id: '/$station/$channel',
+  path: '/$station/$channel',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiOembedRoute = ApiOembedRouteImport.update({
   id: '/api/oembed',
   path: '/api/oembed',
@@ -33,6 +49,26 @@ const ApiOembedRoute = ApiOembedRouteImport.update({
 const TvHashRoute = TvHashRouteImport.update({
   id: '/tv/$hash',
   path: '/tv/$hash',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminChannelsRoute = ApiAdminChannelsRouteImport.update({
+  id: '/api/admin/channels',
+  path: '/api/admin/channels',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminSessionRoute = ApiAdminSessionRouteImport.update({
+  id: '/api/admin/session',
+  path: '/api/admin/session',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminStationsRoute = ApiAdminStationsRouteImport.update({
+  id: '/api/admin/stations',
+  path: '/api/admin/stations',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminWallsRoute = ApiAdminWallsRouteImport.update({
+  id: '/api/admin/walls',
+  path: '/api/admin/walls',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiBrandKindRoute = ApiBrandKindRouteImport.update({
@@ -44,44 +80,96 @@ const ApiBrandKindRoute = ApiBrandKindRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/$station/$channel': typeof StationChannelRoute
   '/api/oembed': typeof ApiOembedRoute
   '/tv/$hash': typeof TvHashRoute
+  '/$station/': typeof StationIndexRoute
+  '/api/admin/channels': typeof ApiAdminChannelsRoute
+  '/api/admin/session': typeof ApiAdminSessionRoute
+  '/api/admin/stations': typeof ApiAdminStationsRoute
+  '/api/admin/walls': typeof ApiAdminWallsRoute
   '/api/brand/$kind': typeof ApiBrandKindRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/$station/$channel': typeof StationChannelRoute
   '/api/oembed': typeof ApiOembedRoute
   '/tv/$hash': typeof TvHashRoute
+  '/$station': typeof StationIndexRoute
+  '/api/admin/channels': typeof ApiAdminChannelsRoute
+  '/api/admin/session': typeof ApiAdminSessionRoute
+  '/api/admin/stations': typeof ApiAdminStationsRoute
+  '/api/admin/walls': typeof ApiAdminWallsRoute
   '/api/brand/$kind': typeof ApiBrandKindRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/$station/$channel': typeof StationChannelRoute
   '/api/oembed': typeof ApiOembedRoute
   '/tv/$hash': typeof TvHashRoute
+  '/$station/': typeof StationIndexRoute
+  '/api/admin/channels': typeof ApiAdminChannelsRoute
+  '/api/admin/session': typeof ApiAdminSessionRoute
+  '/api/admin/stations': typeof ApiAdminStationsRoute
+  '/api/admin/walls': typeof ApiAdminWallsRoute
   '/api/brand/$kind': typeof ApiBrandKindRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/api/oembed' | '/tv/$hash' | '/api/brand/$kind'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/$station/$channel'
+    | '/api/oembed'
+    | '/tv/$hash'
+    | '/$station/'
+    | '/api/admin/channels'
+    | '/api/admin/session'
+    | '/api/admin/stations'
+    | '/api/admin/walls'
+    | '/api/brand/$kind'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/api/oembed' | '/tv/$hash' | '/api/brand/$kind'
+  to:
+    | '/'
+    | '/admin'
+    | '/$station/$channel'
+    | '/api/oembed'
+    | '/tv/$hash'
+    | '/$station'
+    | '/api/admin/channels'
+    | '/api/admin/session'
+    | '/api/admin/stations'
+    | '/api/admin/walls'
+    | '/api/brand/$kind'
   id:
     | '__root__'
     | '/'
     | '/admin'
+    | '/$station/$channel'
     | '/api/oembed'
     | '/tv/$hash'
+    | '/$station/'
+    | '/api/admin/channels'
+    | '/api/admin/session'
+    | '/api/admin/stations'
+    | '/api/admin/walls'
     | '/api/brand/$kind'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  StationChannelRoute: typeof StationChannelRoute
   ApiOembedRoute: typeof ApiOembedRoute
   TvHashRoute: typeof TvHashRoute
+  StationIndexRoute: typeof StationIndexRoute
+  ApiAdminChannelsRoute: typeof ApiAdminChannelsRoute
+  ApiAdminSessionRoute: typeof ApiAdminSessionRoute
+  ApiAdminStationsRoute: typeof ApiAdminStationsRoute
+  ApiAdminWallsRoute: typeof ApiAdminWallsRoute
   ApiBrandKindRoute: typeof ApiBrandKindRoute
 }
 
@@ -101,6 +189,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/$station/': {
+      id: '/$station/'
+      path: '/$station'
+      fullPath: '/$station/'
+      preLoaderRoute: typeof StationIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$station/$channel': {
+      id: '/$station/$channel'
+      path: '/$station/$channel'
+      fullPath: '/$station/$channel'
+      preLoaderRoute: typeof StationChannelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/oembed': {
       id: '/api/oembed'
       path: '/api/oembed'
@@ -113,6 +215,34 @@ declare module '@tanstack/react-router' {
       path: '/tv/$hash'
       fullPath: '/tv/$hash'
       preLoaderRoute: typeof TvHashRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/channels': {
+      id: '/api/admin/channels'
+      path: '/api/admin/channels'
+      fullPath: '/api/admin/channels'
+      preLoaderRoute: typeof ApiAdminChannelsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/session': {
+      id: '/api/admin/session'
+      path: '/api/admin/session'
+      fullPath: '/api/admin/session'
+      preLoaderRoute: typeof ApiAdminSessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/stations': {
+      id: '/api/admin/stations'
+      path: '/api/admin/stations'
+      fullPath: '/api/admin/stations'
+      preLoaderRoute: typeof ApiAdminStationsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin/walls': {
+      id: '/api/admin/walls'
+      path: '/api/admin/walls'
+      fullPath: '/api/admin/walls'
+      preLoaderRoute: typeof ApiAdminWallsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/brand/$kind': {
@@ -128,8 +258,14 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  StationChannelRoute: StationChannelRoute,
   ApiOembedRoute: ApiOembedRoute,
   TvHashRoute: TvHashRoute,
+  StationIndexRoute: StationIndexRoute,
+  ApiAdminChannelsRoute: ApiAdminChannelsRoute,
+  ApiAdminSessionRoute: ApiAdminSessionRoute,
+  ApiAdminStationsRoute: ApiAdminStationsRoute,
+  ApiAdminWallsRoute: ApiAdminWallsRoute,
   ApiBrandKindRoute: ApiBrandKindRoute,
 }
 export const routeTree = rootRouteImport

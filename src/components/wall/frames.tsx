@@ -1,9 +1,17 @@
-import { useEffect, useMemo, useState } from "react";
-import { Pencil, Play } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Pencil, Play, Volume2, VolumeX } from "lucide-react";
 import type { CellConfig } from "@/lib/wall-config";
-import { wrapHtmlDocument } from "@/lib/html-frame";
+import { injectThemeFonts, wrapHtmlDocument } from "@/lib/html-frame";
 import { parseMedia, resolveEmbed } from "@/lib/media";
 import { getQuotesPublic } from "@/lib/wall-api";
+import type { ThemeId } from "@/lib/network/themes";
+import {
+  embedOptionsForCell,
+  playbackPolicy,
+  readCenterSound,
+  writeCenterSound,
+  youtubeCommand,
+} from "@/lib/playback";
 import { cn, padCell } from "@/lib/utils";
 
 type FrameProps = {
@@ -12,13 +20,14 @@ type FrameProps = {
   onEdit: () => void;
   autoPlay?: boolean;
   featured?: boolean;
+  theme?: ThemeId;
 };
 
-export function Frame({ cell, editMode, onEdit, autoPlay, featured }: FrameProps) {
+export function Frame({ cell, editMode, onEdit, autoPlay, featured, theme = "default" }: FrameProps) {
   return (
-    <div className="frame-inner">
+    <div className={cn("frame-inner", theme === "retro-1980s" && "frame-retro", featured && "frame-center")}>
       <FrameBody cell={cell} autoPlay={autoPlay ?? cell.autoplay !== false} featured={featured} />
-      <FrameChrome cell={cell} featured={featured} />
+      <FrameChrome cell={cell} featured={featured} theme={theme} />
       {editMode ? (
         <button
           type="button"
@@ -34,6 +43,22 @@ export function Frame({ cell, editMode, onEdit, autoPlay, featured }: FrameProps
       ) : null}
     </div>
   );
+}
+
+function useCenterSound(enabled: boolean) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    setOn(readCenterSound());
+  }, [enabled]);
+  function toggle() {
+    setOn((current) => {
+      const next = !current;
+      writeCenterSound(next);
+      return next;
+    });
+  }
+  return { on, toggle, enabled };
 }
 
 function FrameBody({
@@ -75,14 +100,15 @@ function VideoBody({
   featured?: boolean;
 }) {
   const parsed = useMemo(() => parseMedia(cell.src ?? ""), [cell.src]);
+  const policy = playbackPolicy(cell.id);
+  const sound = useCenterSound(policy.unmuteControl);
   const embed = useMemo(
     () =>
-      resolveEmbed(cell.src ?? "", {
-        muted: cell.muted,
-        loop: cell.loop,
-        autoplay: cell.autoplay,
-      }),
-    [cell.src, cell.muted, cell.loop, cell.autoplay],
+      resolveEmbed(
+        cell.src ?? "",
+        embedOptionsForCell(cell.id, cell, typeof window === "undefined" ? undefined : window.location.origin),
+      ),
+    [cell],
   );
   const [ready, setReady] = useState(false);
   const [playing, setPlaying] = useState(autoPlay);
@@ -97,7 +123,7 @@ function VideoBody({
   }
 
   if (embed) {
-    return <PlayerFrame title={cell.label} src={embed} />;
+    return <PlayerFrame title={cell.label} src={embed} sound={policy.unmuteControl ? sound : undefined} />;
   }
 
   if (parsed.kind !== "file") {
@@ -125,40 +151,73 @@ function VideoBody({
       <video
         key={parsed.src}
         src={parsed.src}
-        muted={cell.muted !== false}
+        muted={policy.unmuteControl ? !sound.on : true}
         loop={cell.loop !== false}
         autoPlay
         playsInline
+        controls={false}
         preload={featured ? "auto" : "metadata"}
         onCanPlay={() => setReady(true)}
         className={cn("transition-opacity duration-300", ready ? "opacity-100" : "opacity-0")}
       />
+      {policy.unmuteControl ? <SoundButton on={sound.on} onToggle={sound.toggle} /> : null}
     </>
   );
 }
 
 function EmbedBody({ cell }: { cell: CellConfig }) {
+  const policy = playbackPolicy(cell.id);
+  const sound = useCenterSound(policy.unmuteControl);
   const src = useMemo(
     () =>
-      resolveEmbed(cell.src ?? "", {
-        muted: cell.muted !== false,
-        loop: cell.loop !== false,
-        autoplay: cell.autoplay !== false,
-      }) ?? cell.src?.trim() ?? "",
-    [cell.src, cell.muted, cell.loop, cell.autoplay],
+      resolveEmbed(
+        cell.src ?? "",
+        embedOptionsForCell(cell.id, {
+          loop: cell.loop !== false,
+          autoplay: cell.autoplay !== false,
+        }, typeof window === "undefined" ? undefined : window.location.origin),
+      ) ?? cell.src?.trim() ?? "",
+    [cell],
   );
   if (!src) return <EmptyBody label="No embed URL" />;
-  return <PlayerFrame title={cell.label} src={src} />;
+  return <PlayerFrame title={cell.label} src={src} sound={policy.unmuteControl ? sound : undefined} />;
 }
 
-function PlayerFrame({ title, src }: { title: string; src: string }) {
+function PlayerFrame({
+  title,
+  src,
+  sound,
+}: {
+  title: string;
+  src: string;
+  sound?: { on: boolean; toggle: () => void };
+}) {
   const [ready, setReady] = useState(false);
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const soundOn = sound?.on ?? false;
+
+  useEffect(() => {
+    if (!sound) return;
+    const iframe = frameRef.current;
+    if (!iframe) return;
+    const send = () => {
+      const target = iframe.contentWindow;
+      if (!target) return;
+      target.postMessage(youtubeCommand(soundOn ? "unMute" : "mute"), "*");
+      if (soundOn) target.postMessage(youtubeCommand("playVideo"), "*");
+    };
+    send();
+    const timers = [250, 800, 1600].map((ms) => window.setTimeout(send, ms));
+    return () => timers.forEach((id) => window.clearTimeout(id));
+  }, [sound, soundOn, src, ready]);
+
   return (
     <>
       <div className="absolute inset-0 flex items-center justify-center bg-surface">
         <p className="font-mono text-xs tracking-widest text-subtle uppercase">{title}</p>
       </div>
       <iframe
+        ref={frameRef}
         key={src}
         src={src}
         title={title}
@@ -168,7 +227,17 @@ function PlayerFrame({ title, src }: { title: string; src: string }) {
         className={cn("transition-opacity duration-300", ready ? "opacity-100" : "opacity-0")}
         onLoad={() => setReady(true)}
       />
+      {sound ? <SoundButton on={sound.on} onToggle={sound.toggle} /> : null}
     </>
+  );
+}
+
+function SoundButton({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <button type="button" className="center-sound" aria-pressed={on} onClick={onToggle}>
+      {on ? <VolumeX /> : <Volume2 />}
+      {on ? "Mute" : "Unmute"}
+    </button>
   );
 }
 
@@ -262,12 +331,12 @@ function ImageBody({ cell }: { cell: CellConfig }) {
 }
 
 function HtmlBody({ cell }: { cell: CellConfig }) {
-  const srcDoc = wrapHtmlDocument(cell.html ?? "");
+  const srcDoc = injectThemeFonts(wrapHtmlDocument(cell.html ?? ""));
   return (
     <iframe
       title={cell.label}
       srcDoc={srcDoc}
-      sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
+      sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
       className="bg-surface"
     />
   );
@@ -362,8 +431,25 @@ function EmptyBody({ label }: { label: string }) {
   );
 }
 
-function FrameChrome({ cell, featured }: { cell: CellConfig; featured?: boolean }) {
+function FrameChrome({
+  cell,
+  featured,
+  theme,
+}: {
+  cell: CellConfig;
+  featured?: boolean;
+  theme: ThemeId;
+}) {
   const isVideo = cell.type === "video" || cell.type === "iframe";
+  if (theme === "retro-1980s") {
+    if (!isVideo) return null;
+    return (
+      <div className={cn("retro-chip", featured && "retro-chip-center")}>
+        <b>{padCell(cell.id)}</b>
+        <span>{cell.label}</span>
+      </div>
+    );
+  }
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-10 items-center justify-between frame-chrome px-2.5">
       <span className="flex items-center gap-2">

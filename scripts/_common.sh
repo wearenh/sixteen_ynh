@@ -15,6 +15,28 @@ ensure_style_settings() {
     ynh_app_setting_set --key=custom_css --value="$custom_css"
 }
 
+# Shared admin secret. Generated once. The config panel can replace it.
+# Empty is allowed after that (portal sign-in only) if an admin clears it.
+ensure_access_settings() {
+    if [ -z "${admin_secret+x}" ] || [ -z "${admin_secret}" ]; then
+        if [ -z "${admin_secret+x}" ]; then
+            admin_secret="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+        fi
+    fi
+    ynh_app_setting_set --key=admin_secret --value="${admin_secret:-}"
+}
+
+# Copy config/seed into data_dir only when network.json is missing.
+# Upgrade must not call this. Files that already exist are never replaced.
+seed_network_config() {
+    if [ -f "$data_dir/network.json" ]; then
+        return 0
+    fi
+    mkdir -p "$data_dir"
+    cp -a "$install_dir/config/seed/." "$data_dir/"
+    chown -R "$app:$app" "$data_dir"
+}
+
 # Save every style field, then rewrite branding.json. Custom setters replace
 # YunoHost's default writer, so the setting has to be stored here or the
 # next time the panel opens the question looks uninitialized.

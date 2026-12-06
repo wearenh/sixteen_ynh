@@ -1,1 +1,1 @@
-Sixteen is a 16-cell video wall for a 1920×1080 screen. Saving a layout publishes it at `/tv/<hash>`. Only the creator, who holds the edit key, can change that wall.
+Sixteen is a 1920×1080 video-wall network. A station such as `/1980` is a wall of channel tiles. A channel such as `/1980/retro-flashback` is one wall of playlists. Visitors watch. Only an admin can edit. `/tv/<hash>` walls still open, and creating one also requires an admin.

@@ -14,7 +14,7 @@ ynh_script_progression "Building Sixteen..."
 pushd "$install_dir"
     PATH="$path_with_nodejs:$PATH"
     ynh_exec_as_app npm ci
-    ynh_exec_as_app env NITRO_PRESET=node-server npm run build
+    ynh_exec_as_app env NITRO_PRESET=node-server VITE_GROK_EXTENSIONS=0 npm run build
 popd
 chown -R "$app:$app" "$install_dir"
 
@@ -23,7 +23,9 @@ ynh_app_setting_set --key=path_with_nodejs --value="$path_with_nodejs"
 
 ynh_script_progression "Configuring the site style..."
 ensure_style_settings
+ensure_access_settings
 write_branding
+seed_network_config
 
 mkdir -p "/var/log/$app"
 touch "/var/log/$app/$app.log"
