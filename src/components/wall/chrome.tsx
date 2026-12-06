@@ -276,8 +276,8 @@ export function HelpDialog({ container }: { container?: HTMLElement | null }) {
             <span className="font-medium text-fg">Stations</span> live at{" "}
             <span className="font-mono text-fg">/1980</span>. A channel is{" "}
             <span className="font-mono text-fg">/1980/retro-flashback</span>. Saving writes the
-            server file. The center cell is the only one with an unmute button. Every player
-            starts muted.
+            server file. Every video starts muted and playing. YouTube's own controls sit on
+            each player. The left panel mutes or pauses all of them.
           </li>
           <li>
             Video cells take an MP4, a YouTube video or playlist, Vimeo, or a PeerTube video or

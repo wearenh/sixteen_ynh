@@ -1,17 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Pencil, Play, Volume2, VolumeX } from "lucide-react";
+import { Pencil, Play } from "lucide-react";
 import type { CellConfig } from "@/lib/wall-config";
 import { injectThemeFonts, wrapHtmlDocument } from "@/lib/html-frame";
 import { parseMedia, resolveEmbed } from "@/lib/media";
 import { getQuotesPublic } from "@/lib/wall-api";
 import type { ThemeId } from "@/lib/network/themes";
-import {
-  embedOptionsForCell,
-  playbackPolicy,
-  readCenterSound,
-  writeCenterSound,
-  youtubeCommand,
-} from "@/lib/playback";
+import { embedOptionsForCell, watchAutoplay } from "@/lib/playback";
 import { cn, padCell } from "@/lib/utils";
 
 type FrameProps = {
@@ -43,22 +37,6 @@ export function Frame({ cell, editMode, onEdit, autoPlay, featured, theme = "def
       ) : null}
     </div>
   );
-}
-
-function useCenterSound(enabled: boolean) {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    if (!enabled) return;
-    setOn(readCenterSound());
-  }, [enabled]);
-  function toggle() {
-    setOn((current) => {
-      const next = !current;
-      writeCenterSound(next);
-      return next;
-    });
-  }
-  return { on, toggle, enabled };
 }
 
 function FrameBody({
@@ -100,13 +78,11 @@ function VideoBody({
   featured?: boolean;
 }) {
   const parsed = useMemo(() => parseMedia(cell.src ?? ""), [cell.src]);
-  const policy = playbackPolicy(cell.id);
-  const sound = useCenterSound(policy.unmuteControl);
   const embed = useMemo(
     () =>
       resolveEmbed(
         cell.src ?? "",
-        embedOptionsForCell(cell.id, cell, typeof window === "undefined" ? undefined : window.location.origin),
+        embedOptionsForCell(cell, typeof window === "undefined" ? undefined : window.location.origin),
       ),
     [cell],
   );
@@ -123,7 +99,7 @@ function VideoBody({
   }
 
   if (embed) {
-    return <PlayerFrame title={cell.label} src={embed} sound={policy.unmuteControl ? sound : undefined} />;
+    return <PlayerFrame title={cell.label} src={embed} />;
   }
 
   if (parsed.kind !== "file") {
@@ -150,66 +126,46 @@ function VideoBody({
       <IdleLabel cell={cell} />
       <video
         key={parsed.src}
+        data-sixteen-player=""
         src={parsed.src}
-        muted={policy.unmuteControl ? !sound.on : true}
+        muted
         loop={cell.loop !== false}
         autoPlay
         playsInline
-        controls={false}
+        controls
         preload={featured ? "auto" : "metadata"}
         onCanPlay={() => setReady(true)}
         className={cn("transition-opacity duration-300", ready ? "opacity-100" : "opacity-0")}
       />
-      {policy.unmuteControl ? <SoundButton on={sound.on} onToggle={sound.toggle} /> : null}
     </>
   );
 }
 
 function EmbedBody({ cell }: { cell: CellConfig }) {
-  const policy = playbackPolicy(cell.id);
-  const sound = useCenterSound(policy.unmuteControl);
   const src = useMemo(
     () =>
       resolveEmbed(
         cell.src ?? "",
-        embedOptionsForCell(cell.id, {
-          loop: cell.loop !== false,
-          autoplay: cell.autoplay !== false,
-        }, typeof window === "undefined" ? undefined : window.location.origin),
+        embedOptionsForCell(
+          { loop: cell.loop !== false },
+          typeof window === "undefined" ? undefined : window.location.origin,
+        ),
       ) ?? cell.src?.trim() ?? "",
     [cell],
   );
   if (!src) return <EmptyBody label="No embed URL" />;
-  return <PlayerFrame title={cell.label} src={src} sound={policy.unmuteControl ? sound : undefined} />;
+  return <PlayerFrame title={cell.label} src={src} />;
 }
 
-function PlayerFrame({
-  title,
-  src,
-  sound,
-}: {
-  title: string;
-  src: string;
-  sound?: { on: boolean; toggle: () => void };
-}) {
+function PlayerFrame({ title, src }: { title: string; src: string }) {
   const [ready, setReady] = useState(false);
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const soundOn = sound?.on ?? false;
 
   useEffect(() => {
-    if (!sound) return;
-    const iframe = frameRef.current;
-    if (!iframe) return;
-    const send = () => {
-      const target = iframe.contentWindow;
-      if (!target) return;
-      target.postMessage(youtubeCommand(soundOn ? "unMute" : "mute"), "*");
-      if (soundOn) target.postMessage(youtubeCommand("playVideo"), "*");
-    };
-    send();
-    const timers = [250, 800, 1600].map((ms) => window.setTimeout(send, ms));
-    return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [sound, soundOn, src, ready]);
+    const player = frameRef.current;
+    if (!player) return undefined;
+    return watchAutoplay(player, title);
+  }, [src, ready, title]);
 
   return (
     <>
@@ -219,6 +175,8 @@ function PlayerFrame({
       <iframe
         ref={frameRef}
         key={src}
+        data-sixteen-player=""
+        data-autoplay="pending"
         src={src}
         title={title}
         allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
@@ -227,17 +185,7 @@ function PlayerFrame({
         className={cn("transition-opacity duration-300", ready ? "opacity-100" : "opacity-0")}
         onLoad={() => setReady(true)}
       />
-      {sound ? <SoundButton on={sound.on} onToggle={sound.toggle} /> : null}
     </>
-  );
-}
-
-function SoundButton({ on, onToggle }: { on: boolean; onToggle: () => void }) {
-  return (
-    <button type="button" className="center-sound" aria-pressed={on} onClick={onToggle}>
-      {on ? <VolumeX /> : <Volume2 />}
-      {on ? "Mute" : "Unmute"}
-    </button>
   );
 }
 
@@ -443,12 +391,7 @@ function FrameChrome({
   const isVideo = cell.type === "video" || cell.type === "iframe";
   if (theme === "retro-1980s") {
     if (!isVideo) return null;
-    return (
-      <div className={cn("retro-chip", featured && "retro-chip-center")}>
-        <b>{padCell(cell.id)}</b>
-        <span>{cell.label}</span>
-      </div>
-    );
+    return <span className="cell-num">{padCell(cell.id)}</span>;
   }
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-10 items-center justify-between frame-chrome px-2.5">

@@ -2,9 +2,9 @@ export type EmbedOptions = {
   muted?: boolean;
   loop?: boolean;
   autoplay?: boolean;
-  /** `false` hides the provider control bar so a side cell cannot be unmuted. */
+  /** `false` hides the provider control bar. */
   controls?: boolean;
-  /** YouTube IFrame API, used by the center unmute button. */
+  /** YouTube IFrame API, so the remote can mute and pause every player. */
   jsapi?: boolean;
   origin?: string;
 };
@@ -172,15 +172,9 @@ export function vimeoEmbed(id: string, opts: EmbedOptions) {
     byline: "0",
     portrait: "0",
   });
-  // Background mode forces mute and hides controls. The center cell needs a
-  // real player so its unmute button can work.
-  if (opts.controls === false) {
-    q.set("background", "1");
-    q.set("controls", "0");
-  } else {
-    q.set("background", "0");
-    applyChrome(q, opts, "vimeo");
-  }
+  q.set("background", opts.controls === false ? "1" : "0");
+  if (opts.controls === false) q.set("controls", "0");
+  else applyChrome(q, opts, "vimeo");
   return `https://player.vimeo.com/video/${id}?${q.toString()}`;
 }
 
@@ -193,7 +187,7 @@ export function peertubeEmbed(origin: string, id: string, playlist: boolean, opt
     warningTitle: "0",
     peertubeLink: "0",
     p2p: "0",
-    controls: "0",
+    controls: opts.controls === false ? "0" : "1",
   });
   const path = playlist ? "video-playlists" : "videos";
   return `${origin}/${path}/embed/${encodeURIComponent(id)}?${q.toString()}`;

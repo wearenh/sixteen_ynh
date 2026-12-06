@@ -2,7 +2,6 @@ import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { Sixteen } from "@/components/wall/Sixteen";
 import { getChannelPage } from "@/lib/network/page-api";
 import { PERMANENT_REDIRECT, redirectForTrailingSlash } from "@/lib/network/routes";
-import { padCell } from "@/lib/utils";
 
 export const Route = createFileRoute("/$station/$channel")({
   loader: async ({ params, location }) => {
@@ -47,12 +46,6 @@ function ChannelPage() {
       theme={channel.theme}
       configKey={`${station.slug}/${channel.slug}`}
       initialCells={channel.cells}
-      sign={{
-        title: station.title,
-        subtitle: station.subtitle,
-        display: `CH ${padCell(channel.featured)}`,
-        stationHref: `/${station.slug}`,
-      }}
       channel={{
         station: station.slug,
         slug: channel.slug,

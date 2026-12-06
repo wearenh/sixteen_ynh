@@ -2,18 +2,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { EditDialog } from "@/components/wall/EditDialog";
 import { useAdminSession } from "@/components/wall/admin-session";
 import { EditBanner, HelpDialog, Toolbar } from "@/components/wall/chrome";
-import { RetroRoom } from "@/components/wall/RetroRoom";
 import { WallStack } from "@/components/wall/WallStack";
 import { WallTable } from "@/components/wall/WallTable";
 import { WALL_HEIGHT, WALL_WIDTH, type ActiveCellId, type CellConfig } from "@/lib/wall-config";
 import type { ThemeId } from "@/lib/network/themes";
-import { padCell } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { useWallStore } from "@/lib/wall-store";
 
 export type SixteenProps = {
   hash?: string;
   theme?: ThemeId;
-  sign?: { title: string; subtitle: string; display?: string; stationHref?: string };
   configKey?: string;
   initialCells?: Record<ActiveCellId, CellConfig>;
   channel?: { station: string; slug: string; title: string; theme: ThemeId };
@@ -33,7 +31,7 @@ function fitStage(w: number, h: number) {
   return { width: Math.max(0, width), height: Math.max(0, height) };
 }
 
-export function Sixteen({ hash, theme = "default", sign, configKey, initialCells, channel }: SixteenProps) {
+export function Sixteen({ hash, theme = "default", configKey, initialCells, channel }: SixteenProps) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ width: WALL_WIDTH, height: WALL_HEIGHT });
@@ -168,7 +166,7 @@ export function Sixteen({ hash, theme = "default", sign, configKey, initialCells
       <WallStack cells={cells} editMode={liveEdit} onEdit={onEdit} />
     </div>
   ) : (
-    <div className="flex h-full w-full items-center justify-center overflow-hidden">
+    <div className={retro ? "h-full w-full" : "flex h-full w-full items-center justify-center overflow-hidden"}>
       <div className={retro ? "h-full w-full" : "bg-bg"} style={retro ? undefined : { width: box.width, height: box.height }}>
         <WallTable cells={cells} editMode={liveEdit} onEdit={onEdit} theme={theme} />
       </div>
@@ -178,30 +176,16 @@ export function Sixteen({ hash, theme = "default", sign, configKey, initialCells
   return (
     <div
       ref={wrapRef}
-      className="sixteen-root relative flex h-full w-full min-h-0 flex-col overflow-hidden bg-bg text-fg"
-    >
-      {retro ? (
-        <RetroRoom
-          title={sign?.title ?? "Sixteen"}
-          subtitle={sign?.subtitle ?? ""}
-          display={sign?.display ?? `CH ${padCell(6)}`}
-          stationHref={sign?.stationHref}
-          controls={toolbar}
-        >
-          <div ref={viewRef} className="relative h-full w-full">
-            {wall}
-            <EditBanner />
-          </div>
-        </RetroRoom>
-      ) : (
-        <>
-          {toolbar}
-          <div ref={viewRef} className="relative min-h-0 flex-1">
-            {wall}
-            <EditBanner />
-          </div>
-        </>
+      className={cn(
+        "sixteen-root relative flex h-full w-full min-h-0 flex-col overflow-hidden",
+        retro ? "theme-retro" : "bg-bg text-fg",
       )}
+    >
+      {toolbar}
+      <div ref={viewRef} className="relative min-h-0 flex-1">
+        {wall}
+        <EditBanner />
+      </div>
 
       <EditDialog container={portal} />
       <HelpDialog container={portal} />

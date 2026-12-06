@@ -1,5 +1,6 @@
 import type { ActiveCellId, CellConfig } from "@/lib/wall-config";
 import { Frame } from "@/components/wall/frames";
+import { GuidePanel, RemotePanel } from "@/components/wall/SidePanels";
 import type { ThemeId } from "@/lib/network/themes";
 
 type WallTableProps = {
@@ -39,13 +40,21 @@ export function WallTable({ cells, editMode, onEdit, theme = "default" }: WallTa
         </tr>
         <tr className="row-mid">
           <td className="cell-side">
-            <Frame cell={cells[5]} editMode={editMode} onEdit={() => onEdit(5)} theme={theme} />
+            {theme === "retro-1980s" ? (
+              <RemotePanel editMode={editMode} onEdit={() => onEdit(5)} />
+            ) : (
+              <Frame cell={cells[5]} editMode={editMode} onEdit={() => onEdit(5)} theme={theme} />
+            )}
           </td>
           <td className="cell-center" colSpan={2}>
             <Frame cell={cells[6]} editMode={editMode} onEdit={() => onEdit(6)} featured theme={theme} />
           </td>
           <td className="cell-side">
-            <Frame cell={cells[8]} editMode={editMode} onEdit={() => onEdit(8)} theme={theme} />
+            {theme === "retro-1980s" ? (
+              <GuidePanel cells={cells} editMode={editMode} onEdit={() => onEdit(8)} />
+            ) : (
+              <Frame cell={cells[8]} editMode={editMode} onEdit={() => onEdit(8)} theme={theme} />
+            )}
           </td>
         </tr>
         <tr className="row-bottom">
