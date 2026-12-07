@@ -1,33 +1,33 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { youtubePlaylistEmbed } from "./media.ts";
-import { embedOptionsForCell, playbackPolicy } from "./playback.ts";
+import { embedOptionsForCell, playbackPolicy, youtubeCommand } from "./playback.ts";
 
 describe("playback", () => {
-  it("starts every player muted and puts the unmute control only on the center", () => {
-    for (const id of [1, 2, 3, 4, 5, 8, 13, 14, 15, 16]) {
-      const policy = playbackPolicy(id);
-      assert.equal(policy.startMuted, true);
-      assert.equal(policy.unmuteControl, false);
-      assert.equal(policy.controls, false);
-    }
-    const center = playbackPolicy(6);
-    assert.equal(center.startMuted, true);
-    assert.equal(center.unmuteControl, true);
-    assert.equal(center.controls, true);
+  it("starts every player muted, with autoplay and the provider controls", () => {
+    const policy = playbackPolicy();
+    assert.equal(policy.startMuted, true);
+    assert.equal(policy.autoplay, true);
+    assert.equal(policy.controls, true);
+    assert.equal(policy.jsapi, true);
   });
 
-  it("builds a muted playlist URL and hides side-cell controls", () => {
-    const side = youtubePlaylistEmbed("PLexample0123456789", embedOptionsForCell(1, { loop: true, autoplay: true }));
-    assert.match(side, /mute=1/);
-    assert.match(side, /controls=0/);
-    assert.equal(side.includes("enablejsapi=1"), false);
-    const center = youtubePlaylistEmbed(
+  it("builds a muted autoplaying playlist URL with the IFrame API enabled", () => {
+    const src = youtubePlaylistEmbed(
       "PLlCHtWGk_ktWhKHRPPk5ywlNgzCw6ttZk",
-      embedOptionsForCell(6, { loop: true, autoplay: true }, "https://tv.unites.us"),
+      embedOptionsForCell({ loop: true }, "https://tv.unites.us"),
     );
-    assert.match(center, /mute=1/);
-    assert.match(center, /enablejsapi=1/);
-    assert.equal(center.includes("controls=0"), false);
+    assert.match(src, /mute=1/);
+    assert.match(src, /autoplay=1/);
+    assert.match(src, /enablejsapi=1/);
+    assert.match(src, /origin=https%3A%2F%2Ftv\.unites\.us/);
+    assert.equal(src.includes("controls=0"), false);
+  });
+
+  it("names the YouTube commands the remote sends", () => {
+    assert.match(youtubeCommand("mute"), /"func":"mute"/);
+    assert.match(youtubeCommand("unMute"), /"func":"unMute"/);
+    assert.match(youtubeCommand("playVideo"), /"func":"playVideo"/);
+    assert.match(youtubeCommand("pauseVideo"), /"func":"pauseVideo"/);
   });
 });

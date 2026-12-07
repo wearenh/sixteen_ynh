@@ -11,12 +11,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { adminPost, UnlockDialog, useAdminSession } from "@/components/wall/admin-session";
-import { RetroRoom } from "@/components/wall/RetroRoom";
 import { StationBoard } from "@/components/station/StationBoard";
 import { getStationPage } from "@/lib/network/page-api";
 import { PERMANENT_REDIRECT, redirectForTrailingSlash } from "@/lib/network/routes";
 import { THEMES, type ThemeId } from "@/lib/network/themes";
-import { padCell } from "@/lib/utils";
 
 export const Route = createFileRoute("/$station/")({
   loader: async ({ params, location }) => {
@@ -89,11 +87,12 @@ function StationPage() {
   const board = <StationBoard station={station} channels={channels} />;
 
   return (
-    <div ref={wrapRef} className="relative h-full overflow-hidden bg-bg text-fg">
+    <div ref={wrapRef} className={retro ? "theme-retro relative h-full overflow-hidden" : "relative h-full overflow-hidden bg-bg text-fg"}>
       {retro ? (
-        <RetroRoom title={station.title} subtitle={station.subtitle} display={`CH ${padCell(6)}`} controls={controls}>
+        <div className="absolute inset-0">
           {board}
-        </RetroRoom>
+          {controls}
+        </div>
       ) : (
         <div className="flex h-full flex-col">
           <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">

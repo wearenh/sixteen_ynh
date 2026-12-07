@@ -92,19 +92,19 @@ This is the existing wall import (version 1, `name`, `cells`) plus channel field
 | `preview` | `poster` now. `live` is stored and not played. |
 | `cells` | The wall. Same cell ids as the rest of Sixteen: 1, 2, 3, 4, 5, 6, 8, 13, 14, 15, 16. |
 
-Cell 6 in the seed is the YouTube playlist **TV Theme Songs**. Cells 5 and 8 are the clock and the channel guide. A visitor's `localStorage` is not applied on a station or channel URL.
+Cell 6 in the seed is the YouTube playlist **TV Theme Songs**. On a retro channel the app draws the left cell (the remote) and the right cell (the channel guide) itself, from the video cell labels. The HTML stored on cells 5 and 8 is not shown there, which keeps those two panels the same on every install even when an older file still has the previous markup. A visitor's `localStorage` is not applied on a station or channel URL.
 
 The seeded channel is the attached import. An admin save writes back to this file and keeps any extra keys already in it.
 
 ## Themes
 
-`retro-1980s` is the wood-grain floor-model television on brown shag carpet, with Saturday-morning colors. Fonts are self-hosted (Righteous, VT323, Fredoka, SIL Open Font License) from `/fonts/*.woff2`. A retro page does not request Google fonts. The CRT glass does not take clicks.
+`retro-1980s` is the Saturday-morning palette (cream, gold, orange, rust, dark brown) and the self-hosted fonts Righteous, VT323, and Fredoka (SIL Open Font License, `/fonts/*.woff2`). A retro page does not request Google fonts. The wall is the 4×4 grid itself: it fills the browser window at any size and in fullscreen. There is no television cabinet, carpet, or background image.
 
-`default` is the original dark wall.
+`default` is the original dark wall, letterboxed to 16:9.
 
 ## Audio
 
-Every player starts muted, including the center. Side cells are embedded with controls hidden so their own volume button is not there. Only the center program cell (cell 6) shows an **Unmute** button. The choice is kept for the browser session.
+Every video starts muted and playing, because browsers only allow autoplay while muted. Each YouTube player keeps its own control bar, including volume. The left panel is a remote: **Unmute** / **Mute** sends that command to every player, and the red power button **Stop** / **Start** pauses or plays every player, through the YouTube IFrame API (`enablejsapi=1`). A direct video file on the wall gets the same commands.
 
 ## Admin
 
